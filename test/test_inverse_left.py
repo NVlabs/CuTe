@@ -38,7 +38,8 @@ class TestLeftInverse:
     """A gap between strides becomes an extent, and `F2`'s stride quotient is a
     carry-less one -- not an `Integer`. Rather than return a layout whose shape
     holds an `F2`, `left_inverse` rejects it."""
-    for L in [Layout(8,F2(2)), Layout((8,8),(F2(1),F2(9))), Layout((4,4),(F2(1),F2(5)))]:
+    for L in [Layout(8,F2(2)), Layout((8,8),(F2(1),F2(9))), Layout((4,4),(F2(1),F2(5))),
+              Layout((3,8),(F2(2),F2(6)))]:
       with pytest.raises(ValueError):
         left_inverse(L)
 
