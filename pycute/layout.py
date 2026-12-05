@@ -362,19 +362,23 @@ class Layout(LayoutBase):
       if not static_true(gap >= result_s[-1]):  # d_k must clear the previous mode
         raise ValueError(f"left_inverse({self}): Non-injective layout")
 
-      result_s[-1] = gap                    # Pad the previous mode out to d_k (the extra entries are holes)
+      # A gap between strides becomes an extent, so a codomain whose stride
+      # quotients are not Integers cannot be chained this way. F2's quotient is a
+      # carry-less one, which lands an F2 in the shape (and would fail in
+      # `_coalesce_z` when computing `(s_a - 1) * d_a`). Reject non-unit non-Integer
+      # gaps before coalescing; a unit gap (e.g. `F2(1)`) is normalized to `1`.
+      if not is_int(gap):
+        if not static_true(gap == 1):
+          raise ValueError(f"left_inverse({self}): non-integer extent {gap}")
+        result_s[-1] = 1
+      else:
+        result_s[-1] = gap                  # Pad the previous mode out to d_k (the extra entries are holes)
       curr_s[0]   *= gap                    # Advance the consumed stride to d_k
       result_s.append(s)                    # Record this mode (a later mode overwrites s with its own gap)
       result_d.append(pps)
 
-    result = Layout._set(transform_leaf(lambda _, s: tuple(s), coprof, result_S),
-                         transform_leaf(lambda _, d: tuple(d), coprof, result_D))._coalesce_z(coprof)
-    # A gap between strides becomes an extent, so a codomain whose stride
-    # quotients are not Integers cannot be chained this way. F2's quotient is a
-    # carry-less one, which lands an F2 in the shape.
-    if not all(is_int(s) for s in leaves(shape(result))):
-      raise ValueError(f"left_inverse({self}): non-integer extent in {shape(result)}")
-    return result
+    return Layout._set(transform_leaf(lambda _, s: tuple(s), coprof, result_S),
+                       transform_leaf(lambda _, d: tuple(d), coprof, result_D))._coalesce_z(coprof)
 
   def _complement(self, extend: Shape | None = None) -> Layout:
     """
